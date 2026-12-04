@@ -1,5 +1,5 @@
 import { useState, useRef, useEffect } from 'react'
-import { Mic, Square, Upload, X, Headphones } from 'lucide-react'
+import { Mic, Square, Upload, X, Headphones, Pause, Play } from 'lucide-react'
 
 export default function AudioRecorder({ song, onSubmit, onClose }) {
   const [phase, setPhase] = useState('idle')
@@ -73,6 +73,24 @@ export default function AudioRecorder({ song, onSubmit, onClose }) {
       startMeterLoop(analyser); setPhase('recording')
     } catch (err) { setError('Microphone access denied: ' + err.message) }
   }
+  function pauseRecording() {
+    const rec = mediaRecorderRef.current
+    if (!rec || rec.state !== 'recording') return
+    rec.pause()
+    clearInterval(timerRef.current); stopMeterLoop()
+    if (refAudioElRef.current) refAudioElRef.current.pause()
+    setPhase('paused')
+  }
+  function resumeRecording() {
+    const rec = mediaRecorderRef.current
+    if (!rec || rec.state !== 'paused') return
+    // Restart the backing track from where it stopped so the take stays in sync
+    if (refAudioElRef.current) refAudioElRef.current.play().catch(() => {})
+    rec.resume()
+    timerRef.current = setInterval(() => setElapsed((s) => s + 1), 1000)
+    if (analyserRef.current) startMeterLoop(analyserRef.current)
+    setPhase('recording')
+  }
   function stopRecording() {
     clearInterval(timerRef.current); stopMeterLoop()
     if (refAudioElRef.current) refAudioElRef.current.pause()
@@ -124,10 +142,14 @@ export default function AudioRecorder({ song, onSubmit, onClose }) {
           {phase === 'idle' && (
             <button onClick={startRecording} className="btn-glass flex items-center gap-2 text-sm py-3 px-8"><Mic size={17}/> Start Recording</button>
           )}
-          {phase === 'recording' && (
+          {(phase === 'recording' || phase === 'paused') && (
             <>
               <div className="flex items-center gap-2 font-mono text-2xl font-bold" style={{ color: 'var(--text-accent)' }}>
-                <span className="w-3 h-3 rounded-full inline-block animate-pulse" style={{ background: '#c0152c' }} />{fmt(elapsed)}
+                {phase === 'recording'
+                  ? <span className="w-3 h-3 rounded-full inline-block animate-pulse" style={{ background: '#c0152c' }} />
+                  : <Pause size={18} />}
+                {fmt(elapsed)}
+                {phase === 'paused' && <span className="text-xs font-sans font-semibold uppercase tracking-wide" style={{ color: 'var(--text-muted)' }}>Paused</span>}
               </div>
               <div className="w-full rounded-xl p-3 flex flex-col gap-2" style={{ background: 'rgba(220,30,60,0.05)', border: '1px solid var(--border-soft)' }}>
                 <div className="flex items-center justify-between">
@@ -140,7 +162,12 @@ export default function AudioRecorder({ song, onSubmit, onClose }) {
                   ))}
                 </div>
               </div>
-              <button onClick={stopRecording} className="btn-glass-outline flex items-center gap-2 text-sm py-2.5 px-8"><Square size={15}/> Stop Recording</button>
+              <div className="flex gap-3 w-full">
+                {phase === 'recording'
+                  ? <button onClick={pauseRecording} className="btn-glass-outline flex-1 flex items-center justify-center gap-2 text-sm py-2.5"><Pause size={15}/> Pause</button>
+                  : <button onClick={resumeRecording} className="btn-glass flex-1 flex items-center justify-center gap-2 text-sm py-2.5"><Play size={15}/> Resume</button>}
+                <button onClick={stopRecording} className="btn-glass-outline flex-1 flex items-center justify-center gap-2 text-sm py-2.5"><Square size={15}/> Stop</button>
+              </div>
             </>
           )}
           {phase === 'preview' && (
