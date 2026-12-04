@@ -76,16 +76,15 @@ export default function AudioRecorder({ song, onSubmit, onClose }) {
   function pauseRecording() {
     const rec = mediaRecorderRef.current
     if (!rec || rec.state !== 'recording') return
+    // Only the recording pauses: the backing track keeps playing so the singer
+    // can come back in at the right spot.
     rec.pause()
     clearInterval(timerRef.current); stopMeterLoop()
-    if (refAudioElRef.current) refAudioElRef.current.pause()
     setPhase('paused')
   }
   function resumeRecording() {
     const rec = mediaRecorderRef.current
     if (!rec || rec.state !== 'paused') return
-    // Restart the backing track from where it stopped so the take stays in sync
-    if (refAudioElRef.current) refAudioElRef.current.play().catch(() => {})
     rec.resume()
     timerRef.current = setInterval(() => setElapsed((s) => s + 1), 1000)
     if (analyserRef.current) startMeterLoop(analyserRef.current)
