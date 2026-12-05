@@ -3,6 +3,7 @@ import { getActiveSongs, getMySubmissions, submitRecording } from '../api'
 import SongCard from '../components/SongCard'
 import AudioRecorder from '../components/AudioRecorder'
 import { Music2 } from 'lucide-react'
+import { PageHeader, Alert, EmptyState, Loading } from '../components/ui'
 
 export default function MemberDashboard() {
   const [songs, setSongs] = useState([])
@@ -35,25 +36,18 @@ export default function MemberDashboard() {
     await load() // refresh status
   }
 
-  if (loading) return <div className="p-8 text-center animate-pulse" style={{ color:"var(--text-muted)" }}>Loading songs…</div>
+  if (loading) return <Loading>Loading songs…</Loading>
 
   return (
-    <div className="max-w-2xl mx-auto px-4 py-8">
-      <div className="flex items-center gap-3 mb-6">
-        <Music2 size={28} style={{ color: "var(--text-accent)" }} />
-        <h1 className="text-2xl font-bold text-glow" style={{ color: "var(--text-heading)" }}>This Week's Songs</h1>
-      </div>
+    <div className="page">
+      <PageHeader icon={Music2} eyebrow="Rehearsal" title="This Week's Songs" subtitle="Record your part for each song and submit it for review." />
 
-      {error && <p className="text-red-600 bg-red-50 rounded-xl p-4 mb-4">{error}</p>}
+      <Alert>{error}</Alert>
 
       {songs.length === 0 ? (
-        <div className="text-center text-gray-400 py-16">
-          <Music2 size={48} className="mx-auto mb-3 opacity-30" />
-          <p className="font-medium">No active songs this week yet.</p>
-          <p className="text-sm mt-1">Check back soon or ask your director.</p>
-        </div>
+        <EmptyState icon={Music2} title="No songs this week yet">Check back soon or ask your director.</EmptyState>
       ) : (
-        <div className="grid gap-4 sm:grid-cols-2">
+        <div className="grid gap-5 sm:grid-cols-2">
           {songs.map((song) => (
             <SongCard
               key={song._id}
