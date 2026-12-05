@@ -1,10 +1,10 @@
 import { useEffect, useRef, useState } from 'react'
 import { getActiveSongs, createSong, deleteSong, resetWeek, getUsers, updateUserRole, deleteUser } from '../api'
-import { Shield, Trash2, Upload, RefreshCw, Music, Paperclip, X, Users, ChevronDown } from 'lucide-react'
+import { Shield, Trash2, Upload, RefreshCw, Music, Paperclip, X, Users, ChevronDown, AlertTriangle } from 'lucide-react'
+import { PageHeader, Alert } from '../components/ui'
 
 const ROLES = ['member', 'part_leader', 'admin']
-const ROLE_LABELS = { member: '🎵 Member', part_leader: '🎤 Part Leader', admin: '🛡 Admin' }
-const ROLE_COLORS = { member: 'bg-rose-50 text-rose-700', part_leader: 'bg-red-100 text-red-800', admin: 'bg-amber-100 text-amber-800' }
+const ROLE_LABELS = { member: 'Member', part_leader: 'Part Leader', admin: 'Admin' }
 
 export default function AdminDashboard() {
   const [songs, setSongs] = useState([])
@@ -18,7 +18,6 @@ export default function AdminDashboard() {
   const [error, setError] = useState('')
   const [success, setSuccess] = useState('')
   const fileInputRef = useRef(null)
-  const RED = { color: 'var(--text-heading)' }
   const MUTED = { color: 'var(--text-muted)' }
   const DARK = { color: 'var(--text-primary)' }
   async function load() {
@@ -93,60 +92,104 @@ export default function AdminDashboard() {
     try{const{data}=await resetWeek();setSuccess('Done. '+data.summary.unapprovedDeleted+' deleted, '+data.summary.songsArchived+' archived.');await load()}
     catch(err){setError(err.response?.data?.error||'Reset failed.')}finally{setResetBusy(false)}}
   return (
-    <div className="max-w-2xl mx-auto px-4 py-8 flex flex-col gap-6">
-      <div className="flex items-center gap-3">
-        <Shield size={28} style={{ color:'var(--text-accent)' }} />
-        <h1 className="text-2xl font-bold text-glow" style={{ color:'var(--text-heading)' }}>Admin Dashboard</h1>
-      </div>
-      {error&&<div className="rounded-xl px-4 py-3 text-sm" style={{background:'var(--bg-soft)',border:'1px solid rgba(220,30,60,0.22)',color:'var(--text-heading)'}}>{error}</div>}
-      {success&&<div className="rounded-xl px-4 py-3 text-sm" style={{background:'rgba(34,197,94,0.1)',border:'1px solid rgba(34,197,94,0.3)',color:'#14532d'}}>{success}</div>}
-      <div className="glass p-6 flex flex-col gap-4">
-        <h2 className="font-bold flex items-center gap-2" style={{ color:'var(--text-heading)' }}><Music size={18}/> Add Song for This Week</h2>
+    <div className="page">
+      <PageHeader icon={Shield} eyebrow="Administration" title="Admin Dashboard" subtitle="Manage this week's songs, choir members and the weekly reset." />
+
+      <Alert>{error}</Alert>
+      <Alert type="success">{success}</Alert>
+
+      <section className="card p-6 flex flex-col gap-4">
+        <h2 className="section-title"><Music size={18} /> Add songs for this week</h2>
         <form onSubmit={handleCreate} className="flex flex-col gap-3">
           {items.length === 0 ? (
             <>
-              <input type="text" placeholder="Song title *" required value={form.title} onChange={(e)=>setForm({...form,title:e.target.value})} className="input-glass" />
-              <input type="text" placeholder="Composer (optional)" value={form.composer} onChange={(e)=>setForm({...form,composer:e.target.value})} className="input-glass" />
+              <div>
+                <label className="label" htmlFor="song-title">Song title</label>
+                <input id="song-title" type="text" placeholder="e.g. Ave Maria" required value={form.title} onChange={(e) => setForm({ ...form, title: e.target.value })} className="input-glass" />
+              </div>
+              <div>
+                <label className="label" htmlFor="song-composer">Composer <span style={{ color: 'var(--text-faint)', fontWeight: 400 }}>(optional)</span></label>
+                <input id="song-composer" type="text" placeholder="e.g. Schubert" value={form.composer} onChange={(e) => setForm({ ...form, composer: e.target.value })} className="input-glass" />
+              </div>
             </>
           ) : (
             <ul className="flex flex-col gap-2">
               {items.map((it) => (
-                <li key={it.key} className="rounded-xl p-3 flex flex-col gap-2" style={{background:'var(--bg-soft)',border:it.error?'1px solid rgba(220,30,60,0.45)':'1px solid var(--border-soft)'}}>
+                <li key={it.key} className="glass-light p-4 flex flex-col gap-2" style={it.error ? { borderColor: 'var(--danger-border)' } : undefined}>
                   <div className="flex items-center gap-2 text-xs min-w-0" style={MUTED}>
-                    <Music size={12} className="shrink-0"/><span className="truncate">{it.file.name}</span>
-                    <button type="button" disabled={busy} onClick={()=>removeItem(it.key)} className="ml-auto" title="Remove"><X size={13}/></button>
+                    <Music size={12} className="shrink-0" style={{ color: 'var(--gold)' }} /><span className="truncate">{it.file.name}</span>
+                    <button type="button" disabled={busy} onClick={() => removeItem(it.key)} className="icon-btn ml-auto" aria-label={`Remove ${it.file.name}`}><X size={13} /></button>
                   </div>
-                  <input type="text" placeholder="Song title *" value={it.title} disabled={busy} onChange={(e)=>updateItem(it.key,{title:e.target.value})} className="input-glass" />
-                  <input type="text" placeholder="Composer (optional)" value={it.composer} disabled={busy} onChange={(e)=>updateItem(it.key,{composer:e.target.value})} className="input-glass" />
-                  {it.error&&<p className="text-xs" style={{color:'var(--text-accent)'}}>{it.error}</p>}
+                  <input type="text" placeholder="Song title *" aria-label="Song title" value={it.title} disabled={busy} onChange={(e) => updateItem(it.key, { title: e.target.value })} className="input-glass" />
+                  <input type="text" placeholder="Composer (optional)" aria-label="Composer" value={it.composer} disabled={busy} onChange={(e) => updateItem(it.key, { composer: e.target.value })} className="input-glass" />
+                  {it.error && <p className="text-xs" style={{ color: 'var(--danger)' }}>{it.error}</p>}
                 </li>
               ))}
             </ul>
           )}
           <input ref={fileInputRef} type="file" accept="audio/*" multiple className="hidden" onChange={handleFilesChosen} />
           <div>
-            <label className="text-xs font-semibold block mb-2" style={{ color:'var(--text-heading)' }}>Reference audio (optional, pick several to add one song per file)</label>
+            <span className="label">Reference audio <span style={{ color: 'var(--text-faint)', fontWeight: 400 }}>(optional, choose several files to add one song per file)</span></span>
             <div className="flex items-center gap-3 flex-wrap">
-              <button type="button" disabled={busy} onClick={()=>fileInputRef.current.click()} className="btn-glass-outline flex items-center gap-2 text-sm py-2"><Paperclip size={13}/>{items.length?'Add more files':'Choose audio files'}</button>
-              {items.length>0&&<button type="button" disabled={busy} onClick={()=>setItems([])} className="text-xs underline" style={MUTED}>Clear all</button>}
+              <button type="button" disabled={busy} onClick={() => fileInputRef.current.click()} className="btn-glass-outline"><Paperclip size={14} />{items.length ? 'Add more files' : 'Choose audio files'}</button>
+              {items.length > 0 && <button type="button" disabled={busy} onClick={() => setItems([])} className="btn-link text-xs">Clear all</button>}
             </div>
           </div>
-          <button type="submit" disabled={busy} className="btn-glass w-full text-sm py-2.5 flex items-center justify-center gap-2"><Upload size={15}/> {busy?(progress||'Adding…'):items.length>1?`Add ${items.length} Songs`:'Add Song'}</button>
+          <button type="submit" disabled={busy} className="btn-glass w-full mt-1"><Upload size={15} /> {busy ? (progress || 'Adding…') : items.length > 1 ? `Add ${items.length} songs` : 'Add song'}</button>
         </form>
-      </div>
-      <div className="glass p-6 flex flex-col gap-3">
-        <h2 className="font-bold flex items-center gap-2" style={{ color:'var(--text-heading)' }}><Music size={18}/> Active Songs ({songs.length})</h2>
-        {songs.length===0?<p className="text-sm italic" style={{color:'var(--text-muted)'}}>No active songs yet.</p>:(<ul className="flex flex-col gap-2">{songs.map((s)=>(<li key={s._id} className="flex items-center justify-between gap-3 py-2.5 px-3 rounded-xl" style={{border:'1px solid var(--border-soft)'}}><div><p className="font-semibold text-sm" style={{color:'var(--text-primary)'}}>{s.title}</p>{s.composer&&<p className="text-xs" style={{color:'var(--text-muted)'}}>{s.composer}</p>}</div><button onClick={()=>handleDelete(s._id)} className="p-1.5 rounded-lg" style={{color:'rgba(220,30,60,0.5)'}}><Trash2 size={15}/></button></li>))}</ul>)}
-      </div>
-      <div className="glass p-6 flex flex-col gap-3">
-        <h2 className="font-bold flex items-center gap-2" style={{ color:'var(--text-heading)' }}><Users size={18}/> User Management ({users.length})</h2>
-        {users.length===0?<p className="text-sm italic" style={{color:'var(--text-muted)'}}>No users yet.</p>:(<ul className="flex flex-col gap-2">{users.map((u)=>(<li key={u._id} className="flex flex-wrap items-center justify-between gap-3 px-3 py-2.5 rounded-xl" style={{border:'1px solid var(--border-soft)'}}><div className="flex-1 min-w-0"><p className="font-semibold text-sm" style={{color:'var(--text-primary)'}}>{u.name}</p><p className="text-xs" style={{color:'var(--text-muted)'}}>{u.email} · {u.voicePart}</p></div><div className="flex items-center gap-2"><div className="relative"><select value={u.role} disabled={roleBusy===u._id} onChange={(e)=>handleRoleChange(u._id,e.target.value)} className={`appearance-none pl-3 pr-7 py-1.5 rounded-lg text-xs font-semibold border-0 cursor-pointer ${ROLE_COLORS[u.role]}`}>{ROLES.map((ro)=>(<option key={ro} value={ro}>{ROLE_LABELS[ro]}</option>))}</select><ChevronDown size={11} className="absolute right-1.5 top-1/2 -translate-y-1/2 pointer-events-none opacity-50"/></div><button onClick={()=>handleDeleteUser(u._id,u.name)} disabled={roleBusy===u._id} className="p-1.5 rounded-lg" style={{color:'rgba(220,30,60,0.5)'}}><Trash2 size={14}/></button></div></li>))}</ul>)}
-      </div>
-      <div className="glass p-6 flex flex-col gap-3" style={{border:'1.5px solid rgba(220,30,60,0.22)'}}>
-        <h2 className="font-bold flex items-center gap-2" style={{ color:'var(--text-heading)' }}><RefreshCw size={18}/> Weekly Reset</h2>
-        <p className="text-sm" style={{color:'var(--text-muted)'}}>Archives active songs and deletes unapproved recordings. Approval records are preserved permanently.</p>
-        <button onClick={handleReset} disabled={resetBusy} className="btn-glass-red flex items-center justify-center gap-2 text-sm py-2.5"><RefreshCw size={15}/> {resetBusy?'Resetting…':'Reset This Week'}</button>
-      </div>
+      </section>
+
+      <section className="card p-6 flex flex-col gap-3">
+        <h2 className="section-title"><Music size={18} /> Active songs <span className="font-sans text-sm font-normal" style={MUTED}>({songs.length})</span></h2>
+        {songs.length === 0 ? <p className="text-sm italic" style={MUTED}>No active songs yet.</p> : (
+          <ul className="flex flex-col gap-1.5">
+            {songs.map((s) => (
+              <li key={s._id} className="list-row">
+                <div className="min-w-0">
+                  <p className="font-semibold text-sm truncate" style={DARK}>{s.title}</p>
+                  {s.composer && <p className="text-xs italic" style={MUTED}>{s.composer}</p>}
+                </div>
+                <button onClick={() => handleDelete(s._id)} className="icon-btn" aria-label={`Delete ${s.title}`}><Trash2 size={15} /></button>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="card p-6 flex flex-col gap-3">
+        <h2 className="section-title"><Users size={18} /> Members <span className="font-sans text-sm font-normal" style={MUTED}>({users.length})</span></h2>
+        {users.length === 0 ? <p className="text-sm italic" style={MUTED}>No users yet.</p> : (
+          <ul className="flex flex-col gap-1.5">
+            {users.map((u) => (
+              <li key={u._id} className="list-row flex-wrap">
+                <div className="flex-1 min-w-0">
+                  <p className="font-semibold text-sm" style={DARK}>{u.name}</p>
+                  <p className="text-xs truncate" style={MUTED}>{u.email} · {u.voicePart}</p>
+                </div>
+                <div className="flex items-center gap-2">
+                  <div className="relative">
+                    <select value={u.role} disabled={roleBusy === u._id} onChange={(e) => handleRoleChange(u._id, e.target.value)} aria-label={`Role for ${u.name}`}
+                      className="input-glass appearance-none py-1.5 pl-3 pr-8 text-xs font-semibold cursor-pointer w-auto">
+                      {ROLES.map((ro) => <option key={ro} value={ro}>{ROLE_LABELS[ro]}</option>)}
+                    </select>
+                    <ChevronDown size={12} className="absolute right-2.5 top-1/2 -translate-y-1/2 pointer-events-none" style={MUTED} />
+                  </div>
+                  <button onClick={() => handleDeleteUser(u._id, u.name)} disabled={roleBusy === u._id} className="icon-btn" aria-label={`Delete ${u.name}`}><Trash2 size={14} /></button>
+                </div>
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
+
+      <section className="card p-6 flex flex-col gap-3" style={{ borderColor: 'var(--danger-border)' }}>
+        <h2 className="section-title"><RefreshCw size={18} /> Weekly reset</h2>
+        <p className="text-sm flex items-start gap-2" style={MUTED}>
+          <AlertTriangle size={15} className="shrink-0 mt-0.5" style={{ color: 'var(--danger)' }} />
+          Archives active songs and deletes unapproved recordings. Approval records are kept permanently.
+        </p>
+        <button onClick={handleReset} disabled={resetBusy} className="btn-glass-red"><RefreshCw size={15} /> {resetBusy ? 'Resetting…' : 'Reset this week'}</button>
+      </section>
     </div>
   )
 }

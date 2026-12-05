@@ -1,5 +1,5 @@
 import { useState } from 'react'
-import { CheckCircle, MessageSquare } from 'lucide-react'
+import { CheckCircle, MessageSquare, RotateCcw } from 'lucide-react'
 
 export default function ReviewCard({ submission, onReview }) {
   const [feedback, setFeedback] = useState(submission.leaderFeedback || '')
@@ -15,44 +15,45 @@ export default function ReviewCard({ submission, onReview }) {
   }
 
   return (
-    <div className="glass p-5 flex flex-col gap-4" style={{ borderLeft: `3px solid ${done ? 'rgba(34,197,94,0.6)' : 'rgba(220,30,60,0.7)'}` }}>
-      <div className="flex items-start justify-between gap-2">
+    <article className="card p-6 flex flex-col gap-4" style={{ borderLeft: `3px solid ${done ? 'var(--success)' : 'var(--gold)'}` }}>
+      <div className="flex items-start justify-between gap-3">
         <div>
-          <p className="font-bold" style={{ color: 'var(--text-primary)' }}>{submission.member?.name}</p>
-          <p className="text-sm font-medium mt-0.5" style={{ color: 'var(--text-heading)' }}>{submission.voicePartSnapshot}</p>
-          <p className="text-xs mt-0.5" style={{ color: 'var(--text-faint)' }}>
-            {new Date(submission.submittedAt).toLocaleString()}
+          <p className="font-serif-display text-xl font-semibold leading-tight" style={{ color: 'var(--text-heading)' }}>{submission.member?.name}</p>
+          <p className="text-sm mt-0.5" style={{ color: 'var(--text-muted)' }}>
+            {submission.voicePartSnapshot}
+            <span style={{ color: 'var(--text-faint)' }}> · {new Date(submission.submittedAt).toLocaleString()}</span>
           </p>
         </div>
-        {done && <span className="chip-approved flex items-center gap-1"><CheckCircle size={11} /> Approved</span>}
+        {done
+          ? <span className="chip-approved"><CheckCircle size={11} /> Approved</span>
+          : submission.status === 'revision_requested' && <span className="chip-revision">Revision requested</span>}
       </div>
 
       {submission.audioUrl ? (
-        <audio controls src={submission.audioUrl} className="w-full h-9 rounded-xl" style={{ accentColor: '#8b5cf6' }} />
+        <audio controls src={submission.audioUrl} className="w-full h-10" />
       ) : (
-        <p className="text-xs italic" style={{ color: 'rgba(255,255,255,0.3)' }}>No audio available.</p>
+        <p className="text-sm italic" style={{ color: 'var(--text-faint)' }}>No audio available.</p>
       )}
 
       {!done && (
         <>
-          <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-semibold flex items-center gap-1" style={{ color: 'rgba(255,255,255,0.5)' }}>
+          <div>
+            <label className="label flex items-center gap-1.5" htmlFor={`fb-${submission._id}`}>
               <MessageSquare size={12} /> Feedback (optional)
             </label>
-            <textarea rows={2} value={feedback} onChange={(e) => setFeedback(e.target.value)}
-              className="input-glass resize-none text-sm" placeholder="Leave a note for the member…" />
+            <textarea id={`fb-${submission._id}`} rows={2} value={feedback} onChange={(e) => setFeedback(e.target.value)}
+              className="input-glass resize-none" placeholder="Leave a note for the member…" />
           </div>
           <div className="flex gap-3">
-            <button disabled={busy} onClick={() => handle('approved')} className="btn-glass-green flex-1 text-sm py-2">
-              {busy ? '…' : '✅ Approve'}
+            <button disabled={busy} onClick={() => handle('approved')} className="btn-glass-green flex-1">
+              <CheckCircle size={15} /> {busy ? 'Saving…' : 'Approve'}
             </button>
-            <button disabled={busy} onClick={() => handle('revision_requested')} className="btn-glass-red flex-1 text-sm py-2">
-              {busy ? '…' : '🔄 Revision'}
+            <button disabled={busy} onClick={() => handle('revision_requested')} className="btn-glass-outline flex-1">
+              <RotateCcw size={15} /> {busy ? 'Saving…' : 'Request revision'}
             </button>
           </div>
         </>
       )}
-    </div>
+    </article>
   )
 }
-

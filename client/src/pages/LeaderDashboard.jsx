@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { getActiveSongs, getSubmissionsForReview, reviewSubmission } from '../api'
 import ReviewCard from '../components/ReviewCard'
 import { ClipboardList } from 'lucide-react'
+import { PageHeader, Alert, EmptyState } from '../components/ui'
 
 export default function LeaderDashboard() {
   const [songs, setSongs] = useState([])
@@ -36,33 +37,29 @@ export default function LeaderDashboard() {
   }
 
   return (
-    <div className="max-w-2xl mx-auto px-4 py-8">
-      <div className="flex items-center gap-3 mb-6">
-        <ClipboardList size={28} style={{ color: "var(--text-accent)" }} />
-        <h1 className="text-2xl font-bold text-glow" style={{ color: "var(--text-heading)" }}>Review Submissions</h1>
-      </div>
+    <div className="page">
+      <PageHeader icon={ClipboardList} eyebrow="Part leader" title="Review Submissions" subtitle="Listen to each recording from your voice part, then approve it or ask for a revision." />
 
-      {error && <p className="text-red-600 bg-red-50 rounded-xl p-4 mb-4">{error}</p>}
+      <Alert>{error}</Alert>
 
-      {/* Song tabs */}
       {songs.length > 0 && (
-        <div className="flex flex-wrap gap-2 mb-6">
+        <div className="tabs" role="tablist">
           {songs.map((s) => (
-            <button key={s._id} onClick={() => setActiveSongId(s._id)}
-              className={activeSongId === s._id ? 'btn-glass text-sm py-1.5 px-4' : 'btn-glass-outline text-sm py-1.5 px-4'}>
+            <button key={s._id} role="tab" aria-selected={activeSongId === s._id} onClick={() => setActiveSongId(s._id)}
+              className={'tab' + (activeSongId === s._id ? ' tab-active' : '')}>
               {s.title}
             </button>
           ))}
         </div>
       )}
 
-      {loading && <p className="animate-pulse" style={{ color:"var(--text-muted)" }}>Loading submissions…</p>}
+      {loading && <p className="text-sm animate-pulse" style={{ color: 'var(--text-muted)' }}>Loading submissions…</p>}
 
       {!loading && submissions.length === 0 && (
-        <p className="text-center py-10" style={{ color: 'var(--text-faint)' }}>No pending submissions for your voice part on this song.</p>
+        <EmptyState icon={ClipboardList} title="All caught up">No pending submissions for your voice part on this song.</EmptyState>
       )}
 
-      <div className="grid gap-4">
+      <div className="grid gap-5">
         {submissions.map((sub) => (
           <ReviewCard key={sub._id} submission={sub} onReview={handleReview} />
         ))}

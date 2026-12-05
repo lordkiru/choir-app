@@ -109,55 +109,56 @@ export default function AudioRecorder({ song, onSubmit, onClose }) {
   const levelLabel = micLevel < 5 ? 'Silent' : micLevel < 30 ? 'Low' : micLevel < 70 ? 'Good' : micLevel < 90 ? 'Strong' : 'Too loud!'
 
   return (
-    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4" style={{ background: 'rgba(26,0,5,0.6)', backdropFilter: 'blur(8px)' }}>
-      <div className="glass w-full max-w-md p-6 flex flex-col gap-4">
+    <div className="fixed inset-0 z-50 flex items-end sm:items-center justify-center p-4" style={{ background: 'rgba(20,10,12,0.55)', backdropFilter: 'blur(4px)' }}>
+      <div className="card w-full max-w-md p-6 sm:p-7 flex flex-col gap-5" role="dialog" aria-modal="true" aria-label={`Record ${song.title}`}>
         <div className="flex items-start justify-between">
           <div>
-            <h2 className="font-bold text-lg" style={{ color: 'var(--text-heading)' }}>{song.title}</h2>
-            {song.composer && <p className="text-sm" style={{ color: 'var(--text-muted)' }}>{song.composer}</p>}
+            <p className="kicker">Recording</p>
+            <h2 className="font-serif-display text-2xl font-semibold leading-tight" style={{ color: 'var(--text-heading)' }}>{song.title}</h2>
+            {song.composer && <p className="text-sm italic" style={{ color: 'var(--text-muted)' }}>{song.composer}</p>}
           </div>
-          <button onClick={onClose} style={{ color: 'var(--text-muted)' }}><X size={20} /></button>
+          <button onClick={onClose} className="icon-btn" aria-label="Close"><X size={18} /></button>
         </div>
-        <div className="flex items-start gap-2 rounded-xl p-3 text-sm" style={{ background: 'var(--bg-soft)', border: '1px solid var(--border-soft)', color: 'var(--text-heading)' }}>
+        <div className="alert alert-info">
           <Headphones size={17} className="shrink-0 mt-0.5" />
           <span>Use headphones so the backing track does not bleed into your mic.</span>
         </div>
         {song.referenceAudioUrl && (
           <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-semibold" style={{ color: 'var(--text-heading)' }}>
-              Backing track: <span style={{ color: 'var(--text-accent)' }}>{Math.round(refVolume * 100)}%</span>
+            <label className="label mb-0">
+              Backing track: <span style={{ color: 'var(--text-muted)' }}>{Math.round(refVolume * 100)}%</span>
             </label>
-            <input type="range" min={0} max={1} step={0.05} value={refVolume} onChange={(e) => setRefVolume(Number(e.target.value))} className="w-full accent-red-600" />
+            <input type="range" min={0} max={1} step={0.05} value={refVolume} onChange={(e) => setRefVolume(Number(e.target.value))} className="w-full" />
             {phase === 'idle' && <audio controls src={song.referenceAudioUrl} className="w-full h-9 mt-1" />}
           </div>
         )}
         <div className="flex flex-col gap-1.5">
-          <label className="text-xs font-semibold" style={{ color: 'var(--text-heading)' }}>
-            Mic volume: <span style={{ color: 'var(--text-accent)' }}>{Math.round(micVolume * 100)}%</span>
+          <label className="label mb-0">
+            Mic volume: <span style={{ color: 'var(--text-muted)' }}>{Math.round(micVolume * 100)}%</span>
           </label>
-          <input type="range" min={0} max={2} step={0.05} value={micVolume} onChange={(e) => setMicVolume(Number(e.target.value))} className="w-full accent-red-700" />
+          <input type="range" min={0} max={2} step={0.05} value={micVolume} onChange={(e) => setMicVolume(Number(e.target.value))} className="w-full" />
         </div>
         <div className="flex flex-col items-center gap-3">
           {phase === 'idle' && (
-            <button onClick={startRecording} className="btn-glass flex items-center gap-2 text-sm py-3 px-8"><Mic size={17}/> Start Recording</button>
+            <button onClick={startRecording} className="btn-glass w-full py-3"><Mic size={17}/> Start recording</button>
           )}
           {(phase === 'recording' || phase === 'paused') && (
             <>
-              <div className="flex items-center gap-2 font-mono text-2xl font-bold" style={{ color: 'var(--text-accent)' }}>
+              <div className="flex items-center gap-2 font-mono text-3xl font-semibold tabular-nums" style={{ color: 'var(--text-heading)' }}>
                 {phase === 'recording'
-                  ? <span className="w-3 h-3 rounded-full inline-block animate-pulse" style={{ background: '#c0152c' }} />
+                  ? <span className="w-3 h-3 rounded-full inline-block animate-pulse" style={{ background: 'var(--danger)' }} />
                   : <Pause size={18} />}
                 {fmt(elapsed)}
                 {phase === 'paused' && <span className="text-xs font-sans font-semibold uppercase tracking-wide" style={{ color: 'var(--text-muted)' }}>Paused</span>}
               </div>
-              <div className="w-full rounded-xl p-3 flex flex-col gap-2" style={{ background: 'rgba(220,30,60,0.05)', border: '1px solid var(--border-soft)' }}>
+              <div className="w-full rounded-lg p-3 flex flex-col gap-2" style={{ background: 'var(--bg-soft)', border: '1px solid var(--border-soft)' }}>
                 <div className="flex items-center justify-between">
                   <div className="flex items-center gap-1.5"><Mic size={13} style={{ color: 'var(--text-muted)' }}/><span className="text-xs font-semibold" style={{ color: 'var(--text-muted)' }}>Mic level</span></div>
                   <span className="text-xs font-bold" style={{ color: micLevel >= 90 ? '#dc2626' : micLevel >= 60 ? '#d97706' : '#16a34a' }}>{levelLabel}</span>
                 </div>
                 <div className="flex items-end gap-0.5 h-8">
                   {Array.from({ length: BAR_COUNT }).map((_, i) => (
-                    <div key={i} style={{ height: (40 + i * 6) + '%', background: i < activeBars ? barColor(i) : 'rgba(220,30,60,0.12)', flex: 1, borderRadius: '3px', transition: 'all 75ms' }} />
+                    <div key={i} style={{ height: (40 + i * 6) + '%', background: i < activeBars ? barColor(i) : 'var(--border-soft)', flex: 1, borderRadius: '3px', transition: 'all 75ms' }} />
                   ))}
                 </div>
               </div>
@@ -179,9 +180,9 @@ export default function AudioRecorder({ song, onSubmit, onClose }) {
               </div>
             </>
           )}
-          {phase === 'uploading' && <p className="text-sm animate-pulse" style={{ color: 'var(--text-accent)' }}>Uploading your recording...</p>}
+          {phase === 'uploading' && <p className="text-sm animate-pulse" style={{ color: 'var(--text-muted)' }}>Uploading your recording…</p>}
         </div>
-        {error && <div className="rounded-xl px-4 py-3 text-sm" style={{ background: 'var(--bg-soft)', border: '1px solid rgba(220,30,60,0.2)', color: 'var(--text-heading)' }}>{error}</div>}
+        {error && <div className="alert alert-error">{error}</div>}
       </div>
     </div>
   )

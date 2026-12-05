@@ -2,7 +2,8 @@ import { useState } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { login } from '../api'
 import { useAuth } from '../contexts/AuthContext'
-import { Music, Mail, Lock } from 'lucide-react'
+import { Music } from 'lucide-react'
+import { AuthCard, Alert } from '../components/ui'
 
 export default function Login() {
   const { loginUser } = useAuth()
@@ -20,33 +21,24 @@ export default function Login() {
   }
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4">
-      <div className="glass w-full max-w-sm p-8 flex flex-col gap-6">
-        <div className="text-center flex flex-col items-center gap-3">
-          <div className="w-16 h-16 rounded-2xl flex items-center justify-center" style={{ background: 'linear-gradient(160deg,#e8203a,#9a0f22)', boxShadow: '0 8px 28px rgba(220,20,50,0.4),inset 0 1px 0 rgba(255,180,180,0.4)' }}>
-            <Music size={28} className="text-white" />
-          </div>
-          <div>
-            <h1 className="text-2xl font-bold text-glow" style={{ color: 'var(--text-heading)' }}>Welcome back</h1>
-            <p className="text-sm mt-1" style={{ color: 'var(--text-muted)' }}>Sign in to ChoirApp</p>
-          </div>
+    <AuthCard
+      icon={Music}
+      title="Welcome back"
+      subtitle="Sign in to ChoirApp"
+      footer={<>No account yet? <Link to="/register" className="btn-link">Register</Link></>}
+    >
+      <form onSubmit={handleSubmit} className="flex flex-col gap-4">
+        <div>
+          <label className="label" htmlFor="email">Email</label>
+          <input id="email" type="email" required autoComplete="email" value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="input-glass" placeholder="you@example.com" />
         </div>
-        <form onSubmit={handleSubmit} className="flex flex-col gap-4">
-          <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-semibold flex items-center gap-1.5" style={{ color: 'var(--text-heading)' }}><Mail size={12} /> Email</label>
-            <input type="email" required value={form.email} onChange={(e) => setForm({ ...form, email: e.target.value })} className="input-glass" placeholder="you@example.com" />
-          </div>
-          <div className="flex flex-col gap-1.5">
-            <label className="text-xs font-semibold flex items-center gap-1.5" style={{ color: 'var(--text-heading)' }}><Lock size={12} /> Password</label>
-            <input type="password" required value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} className="input-glass" placeholder="••••••••" />
-          </div>
-          {error && <div className="rounded-xl px-4 py-3 text-sm" style={{ background: 'var(--bg-soft)', border: '1px solid rgba(220,30,60,0.25)', color: 'var(--text-heading)' }}>{error}</div>}
-          <button type="submit" disabled={busy} className="btn-glass w-full text-sm py-3 mt-1">{busy ? 'Signing in…' : 'Sign in'}</button>
-        </form>
-        <p className="text-center text-sm" style={{ color: 'var(--text-muted)' }}>
-          No account? <Link to="/register" className="font-semibold hover:underline" style={{ color: 'var(--text-accent)' }}>Register</Link>
-        </p>
-      </div>
-    </div>
+        <div>
+          <label className="label" htmlFor="password">Password</label>
+          <input id="password" type="password" required autoComplete="current-password" value={form.password} onChange={(e) => setForm({ ...form, password: e.target.value })} className="input-glass" placeholder="••••••••" />
+        </div>
+        <Alert>{error}</Alert>
+        <button type="submit" disabled={busy} className="btn-glass w-full py-2.5 mt-1">{busy ? 'Signing in…' : 'Sign in'}</button>
+      </form>
+    </AuthCard>
   )
 }

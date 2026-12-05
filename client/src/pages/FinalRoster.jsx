@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { getFinalList } from '../api'
 import RosterExporter from '../components/RosterExporter'
 import { Users } from 'lucide-react'
+import { PageHeader, Alert, EmptyState, Loading } from '../components/ui'
 
 export default function FinalRoster() {
   const [data, setData] = useState(null)
@@ -15,21 +16,15 @@ export default function FinalRoster() {
       .finally(() => setLoading(false))
   }, [])
 
-  if (loading) return <div className="p-8 text-center animate-pulse" style={{ color:"var(--text-muted)" }}>Loading approved songs list…</div>
-  if (error) return <div className="p-8 text-center text-red-500">{error}</div>
+  if (loading) return <Loading>Loading approved songs list…</Loading>
+  if (error) return <div className="page"><Alert>{error}</Alert></div>
 
   return (
-    <div className="max-w-2xl mx-auto px-4 py-8">
-      <div className="flex items-center gap-3 mb-6">
-        <Users size={28} style={{ color: "var(--text-accent)" }} />
-        <div>
-          <h1 className="text-2xl font-bold text-glow" style={{ color: "var(--text-heading)" }}>Approved Songs List</h1>
-          <p className="text-sm text-gray-500">{data.weekLabel}</p>
-        </div>
-      </div>
+    <div className="page">
+      <PageHeader icon={Users} eyebrow={data.weekLabel || 'This week'} title="Approved Songs List" subtitle="Who has been approved for each song, and who qualified for every song this week." />
 
       {data.bySong.length === 0 && data.qualifiedMembers.length === 0 ? (
-        <p className="text-center py-10" style={{ color: 'var(--text-faint)' }}>No approvals recorded yet this week.</p>
+        <EmptyState icon={Users} title="No approvals yet">Approvals will appear here as part leaders review recordings.</EmptyState>
       ) : (
         <RosterExporter
           weekLabel={data.weekLabel}
@@ -41,4 +36,3 @@ export default function FinalRoster() {
     </div>
   )
 }
-
